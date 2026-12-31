@@ -1,33 +1,49 @@
-# Подарки Деда Мороза: тестирование (Jest + Supertest + Playwright)
+# Подарки Деда Мороза: тесты веб-приложения
 
-## Запуск
-```
-npm install
-npx playwright install chromium
-npx jest                  # unit + интеграционные (51 тест)
-npx playwright test       # e2e (30 тестов)
-npx playwright show-report
-```
+Каталог подарков, где пользователь обменивает баллы на заказы. Главное в проекте тесты трёх уровней: отдельные функции, API и сценарии в браузере. Они нашли ошибку в приложении, и она исправлена.
 
-## Что где
-- `tests/unit/services/` - unit-тесты authService, giftService, orderService (32)
-- `tests/integration/` - API: auth, gifts, orders, profile (19)
-- `tests/e2e/` - Playwright: auth, gifts, orders, profile (30)
-- `jest.config.js`, `playwright.config.js`, `tests/unit/setup.js` - конфигурация
+| Уровень | Инструмент | Тестов | Что проверяют |
+|---|---|---|---|
+| Unit | Jest | 32 | вход, подарки, заказы |
+| Интеграционные | Jest, Supertest | 19 | API: вход, подарки, заказы, профиль |
+| E2E | Playwright | 30 | те же сценарии в браузере |
 
-E2E-сервер стартует на порту 3100 с БД в памяти (`DB_FILE=:memory:`), чтобы тесты
-не зависели от данных в `data/database.sqlite` и не трогали dev-сервер на 3000.
+## Найденная ошибка
 
-## Найденный дефект
-`GET /profile` и `GET /orders` без авторизации отдавали JSON `{"error":"Unauthorized"}` (401)
-вместо перенаправления на `/login`. Падал e2e-тест «Авторизация №10».
-Исправление: добавлен `requirePageAuth` в `src/middlewares/auth.js`, подключён в `src/routes/pages.js`.
-API-маршруты (`/api/*`) по-прежнему отвечают 401.
+Без входа страницы `/profile` и `/orders` показывали JSON `{"error":"Unauthorized"}` вместо формы входа. Это поймал E2E-тест «Авторизация №10».
+
+Исправление: проверка `requirePageAuth` в [`src/middlewares/auth.js`](src/middlewares/auth.js) перенаправляет на `/login`. Маршруты `/api/*` по-прежнему отвечают кодом 401.
 
 ## Результат
 
-Jest:
-![Jest 51 passed](./screenshots/jest.png)
+![Jest: 51 тест пройден](screenshots/jest.png)
 
-Playwright:
-![Playwright 30 passed](./screenshots/playwright.png)
+![Playwright: 30 тестов пройдено](screenshots/playwright.png)
+
+## Запуск
+
+```bash
+npm install
+npm test                          # unit и интеграционные
+npx playwright install chromium
+npm run test:e2e                  # тесты в браузере
+npm run report                    # отчёт Playwright
+npm run dev                       # само приложение, http://localhost:3000
+```
+
+Файл `.env` не обязателен, пример лежит в [`.env.example`](.env.example). Тесты работают с базой в памяти и не трогают ваши данные.
+
+## Технологии
+
+Node.js, Express 5, EJS, Sequelize, SQLite, JWT, Jest, Supertest, Playwright.
+
+## Структура
+
+```text
+src/services        логика: вход, подарки, заказы
+src/routes          страницы и API
+src/middlewares     проверка входа
+tests/unit          тесты функций
+tests/integration   тесты API
+tests/e2e           тесты в браузере
+```
